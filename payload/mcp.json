@@ -1,0 +1,14 @@
+{
+  "name": "sandbox",
+  "display_name": {"es": "Docker Sandbox", "en": "Docker Sandbox", "fr": "Docker Sandbox", "it": "Docker Sandbox"},
+  "description": {
+    "es": "Entorno Debian 12 en Docker: ejecuta comandos y lee/escribe archivos de forma aislada",
+    "en": "Debian 12 environment in Docker: runs commands and reads/writes files in isolation",
+    "fr": "Environnement Debian 12 dans Docker : exécute des commandes et lit/écrit des fichiers en isolation",
+    "it": "Ambiente Debian 12 in Docker: esegue comandi e legge/scrive file in isolamento"
+  },
+  "icon": "🖥️",
+  "url": "http://127.0.0.1:8095/mcp",
+  "port": 8095,
+  "enabled": true
+}

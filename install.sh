@@ -1,117 +1,90 @@
-#!/usr/bin/env bash
-# Instalador del sandbox Docker + puente MCP.
-# Uso: bash install.sh [--with-token] [--no-firewall]
-set -euo pipefail
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 maxlinux2000
+#
+# Instalador del servidor MCP «sandbox» para KASAII (Linux y macOS).
+#   Catálogo de KASAII:  sh install.sh --home <carpeta> --no-service -y
+#   Manual:              sh install.sh        (abre una página web en localhost)
+# Solo prepara Python si falta y lanza installer/installer.py; el resto lo hace él.
+# Compatible con sh (Debian) y con el bash 3.2 de macOS.
+set -eu
 
-SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SRC_DIR/common.sh"
+HERE=$(cd "$(dirname "$0")" && pwd)
 
-INSTALL_DIR="$DEFAULT_INSTALL_DIR"      # $HOME/IA/MCP/sandbox
-WITH_TOKEN=0
-NO_FIREWALL=0
-for arg in "$@"; do
-  case "$arg" in
-    --with-token)  WITH_TOKEN=1 ;;
-    --no-firewall) NO_FIREWALL=1 ;;
-    -h|--help) sed -n '2,3p' "$0"; exit 0 ;;
-    *) die "Opción desconocida: $arg" ;;
+case "${KASAII_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}}" in
+  es*) LG=es ;; fr*) LG=fr ;; it*) LG=it ;; *) LG=en ;;
+esac
+say() {  # say <es> <en> <fr> <it>
+  case "$LG" in
+    es) printf '%s\n' "$1" ;; fr) printf '%s\n' "$3" ;; it) printf '%s\n' "$4" ;; *) printf '%s\n' "$2" ;;
   esac
-done
-export WITH_TOKEN NO_FIREWALL
-
-[ "$(id -u)" -ne 0 ] || die "No ejecutes este script como root; usa tu usuario normal (pedirá sudo cuando haga falta)."
-command -v sudo >/dev/null 2>&1 || die "Se necesita 'sudo'."
-
-FILES=(Dockerfile common.sh 1_Create_image.sh 2_Create_container.sh 3_Install_MCP_Service.sh \
-       4_Setup_Firewall.sh mcp_sandbox.py README.md install.sh uninstall.sh)
-
-# ---------- 1. Copiar archivos a la carpeta de instalación ----------
-for f in "${FILES[@]}"; do [ -f "$SRC_DIR/$f" ] || die "Falta el archivo '$f' junto a install.sh"; done
-info "Instalando en $INSTALL_DIR..."
-mkdir -p "$INSTALL_DIR"
-if [ "$SRC_DIR" != "$INSTALL_DIR" ]; then
-  for f in "${FILES[@]}"; do cp -f "$SRC_DIR/$f" "$INSTALL_DIR/$f"; done
-fi
-chmod +x "$INSTALL_DIR"/*.sh "$INSTALL_DIR/mcp_sandbox.py"
-
-# ---------- 2. Docker ----------
-install_docker() {
-  info "Docker no está instalado. Instalándolo desde el repositorio oficial..."
-  [ -r /etc/os-release ] || die "No puedo detectar la distribución."
-  . /etc/os-release
-  local distro codename
-  if [ "${ID:-}" = ubuntu ] || [[ "${ID_LIKE:-}" == *ubuntu* ]]; then
-    distro=ubuntu; codename="${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}"
-  elif [ "${ID:-}" = debian ] || [[ "${ID_LIKE:-}" == *debian* ]]; then
-    distro=debian; codename="${DEBIAN_CODENAME:-${VERSION_CODENAME:-}}"
-  else
-    die "Distribución no soportada para instalación automática de Docker (${ID:-?}). Instálalo a mano y vuelve a ejecutar."
-  fi
-  [ -n "$codename" ] || die "No pude determinar el nombre en clave de la distribución."
-
-  sudo apt-get update
-  sudo apt-get install -y ca-certificates curl gnupg
-  sudo install -m 0755 -d /etc/apt/keyrings
-  sudo curl -fsSL "https://download.docker.com/linux/$distro/gpg" -o /etc/apt/keyrings/docker.asc
-  sudo chmod a+r /etc/apt/keyrings/docker.asc
-  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/$distro $codename stable" \
-    | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
-  sudo apt-get update
-  sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 }
 
-command -v docker >/dev/null 2>&1 || install_docker
-sudo systemctl enable --now docker >/dev/null 2>&1 || true
-
-NEED_RELOGIN=0
-if ! id -nG "$USER" | tr ' ' '\n' | grep -qx docker; then
-  info "Añadiendo a $USER al grupo 'docker'..."
-  sudo usermod -aG docker "$USER"
-  NEED_RELOGIN=1
+if [ "$(id -u)" -eq 0 ]; then
+  say "No ejecutes este instalador como root: usa tu usuario normal." \
+      "Do not run this installer as root: use your normal user." \
+      "N'exécutez pas cet installateur en tant que root : utilisez votre utilisateur normal." \
+      "Non eseguire questo installatore come root: usa il tuo utente normale." >&2
+  exit 1
 fi
 
-detect_docker
-dk info >/dev/null 2>&1 || die "Docker está instalado pero el daemon no responde. Revisa: sudo systemctl status docker"
-info "Docker listo: $(dk --version)"
-
-# ---------- 3. Imagen, contenedor, firewall, servicio ----------
-cd "$INSTALL_DIR"
-bash ./1_Create_image.sh
-bash ./2_Create_container.sh
-if [ "$NO_FIREWALL" = "1" ]; then
-  warn "Firewall omitido (--no-firewall): el sandbox podrá alcanzar tu LAN."
-else
-  bash ./4_Setup_Firewall.sh || warn "No se pudo configurar el firewall; revisa el error anterior."
-fi
-bash ./3_Install_MCP_Service.sh
-
-# ---------- 4. Verificación ----------
-info "Esperando a que el servidor MCP responda en $MCP_HOST:$MCP_PORT..."
-ready=0
-for _ in $(seq 1 20); do
-  if (exec 3<>"/dev/tcp/$MCP_HOST/$MCP_PORT") 2>/dev/null; then ready=1; break; fi
-  sleep 1
+# Carpeta de destino (para el Python portátil): --home/--target, KASAII_TARGET o ~/IA/MCP/sandbox
+TARGET=""; prev=""
+for a in "$@"; do
+  case "$prev" in --home|--target) TARGET="$a" ;; esac
+  prev="$a"
 done
-[ "$ready" = 1 ] && info "Servidor MCP activo." \
-  || warn "El servidor no responde aún. Mira: journalctl --user -u $SERVICE_NAME -n 50"
+BASE="${TARGET:-${KASAII_TARGET:-${IA_DIR:-$HOME/IA}/MCP/sandbox}}"
 
-# ---------- 5. Resumen ----------
-echo
-echo "=========================================================="
-echo " Instalación completada"
-echo "=========================================================="
-echo " Carpeta:    $INSTALL_DIR"
-echo " Workspace:  $WORKSPACE_HOST  (dentro del contenedor: /workspace)"
-echo " Page Assist -> Transport: Streamable HTTP"
-echo "                URL:       http://$MCP_HOST:$MCP_PORT/mcp"
-if [ -f "$INSTALL_DIR/mcp.env" ]; then
-  echo "                Header:    Authorization: Bearer $(sed -n 's/^MCP_TOKEN=//p' "$INSTALL_DIR/mcp.env")"
-else
-  echo "                Auth:      ninguna (usa --with-token para activarla)"
+py_ok() { "$1" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' >/dev/null 2>&1; }
+
+find_python() {
+  for c in "${KASAII_PYTHON:-}" "$BASE/.python/bin/python3" python3 python; do
+    [ -n "$c" ] || continue
+    p="$c"; [ -x "$p" ] || p=$(command -v "$c" 2>/dev/null || true)
+    [ -n "$p" ] || continue
+    # macOS: /usr/bin/python3 es un «stub» que abre un diálogo si faltan las Command Line Tools
+    if [ "$(uname -s)" = Darwin ] && [ "$p" = /usr/bin/python3 ] && ! xcode-select -p >/dev/null 2>&1; then continue; fi
+    if py_ok "$p"; then printf '%s\n' "$p"; return 0; fi
+  done
+  return 1
+}
+
+download_python() {
+  os=$(uname -s); arch=$(uname -m)
+  case "$os-$arch" in
+    Darwin-arm64)  triple=aarch64-apple-darwin ;;
+    Darwin-x86_64) triple=x86_64-apple-darwin ;;
+    Linux-x86_64)  triple=x86_64-unknown-linux-gnu ;;
+    Linux-aarch64) triple=aarch64-unknown-linux-gnu ;;
+    *) return 1 ;;
+  esac
+  command -v curl >/dev/null 2>&1 || return 1
+  say "Python no encontrado: descargando uno portátil (no necesita permisos de administrador)..." \
+      "Python not found: downloading a portable one (no administrator rights needed)..." \
+      "Python introuvable : téléchargement d'une version portable (aucun droit d'administrateur requis)..." \
+      "Python non trovato: scarico una versione portatile (non servono permessi di amministratore)..."
+  api="https://api.github.com/repos/astral-sh/python-build-standalone/releases/latest"
+  url=$(curl -fsSL "$api" | grep -o "https://[^\"]*cpython-3\.12\.[0-9]*%2B[0-9]*-$triple-install_only\.tar\.gz" | head -n 1 || true)
+  [ -n "$url" ] || return 1
+  mkdir -p "$BASE"
+  tmp=$(mktemp)
+  curl -fL --progress-bar "$url" -o "$tmp" || return 1
+  rm -rf "$BASE/.python" "$BASE/.python-tmp"; mkdir -p "$BASE/.python-tmp"
+  tar -xzf "$tmp" -C "$BASE/.python-tmp" && mv "$BASE/.python-tmp/python" "$BASE/.python"
+  rm -rf "$BASE/.python-tmp" "$tmp"
+}
+
+PY=$(find_python || true)
+if [ -z "$PY" ]; then
+  download_python || true
+  PY=$(find_python || true)
 fi
-echo " Logs:       journalctl --user -u $SERVICE_NAME -f"
-if [ "$NEED_RELOGIN" = 1 ]; then
-  echo
-  echo " NOTA: se te añadió al grupo 'docker'. Cierra sesión y vuelve a entrar"
-  echo "       para usar 'docker' sin sudo (el servicio MCP ya funciona sin ello)."
+if [ -z "$PY" ]; then
+  say "No se pudo preparar Python 3.8 o superior. Instálalo (Linux: sudo apt install python3 python3-venv; macOS: brew install python) y repite." \
+      "Could not set up Python 3.8 or later. Install it (Linux: sudo apt install python3 python3-venv; macOS: brew install python) and try again." \
+      "Impossible de préparer Python 3.8 ou supérieur. Installez-le (Linux : sudo apt install python3 python3-venv ; macOS : brew install python) puis réessayez." \
+      "Impossibile preparare Python 3.8 o superiore. Installalo (Linux: sudo apt install python3 python3-venv; macOS: brew install python) e riprova." >&2
+  exit 1
 fi
+exec "$PY" -X utf8 "$HERE/installer/installer.py" "$@"

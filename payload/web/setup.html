@@ -1,0 +1,178 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 maxlinux2000 -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docker Sandbox MCP</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1c2330;--mut:#6b7585;--line:#dfe3ea;--acc:#1f9d55;--ok:#1a8f4c;--warn:#b7791f;--err:#c53030}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12151b;--card:#1b2029;--fg:#e6e9ef;--mut:#8f9aae;--line:#2a313d;--acc:#39c474;--ok:#4cc27f;--warn:#e0a84a;--err:#f07070}}
+:root[data-theme=dark]{--bg:#12151b;--card:#1b2029;--fg:#e6e9ef;--mut:#8f9aae;--line:#2a313d;--acc:#39c474;--ok:#4cc27f;--warn:#e0a84a;--err:#f07070}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 18px 50px}
+body.embed main{padding:12px 12px 24px}body.embed header,body.embed #langbox{display:none}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{font-size:22px;margin:0 0 4px}p.sub{color:var(--mut);margin:0 0 18px}
+#langbox{font-size:13px;color:var(--mut)}#langbox select{margin-left:6px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 10px}
+.kv{display:grid;grid-template-columns:160px 1fr;gap:4px 12px;font-size:14px}.kv span:nth-child(odd){color:var(--mut)}
+label{display:block;font-size:14px;margin:12px 0 4px;font-weight:600}
+input[type=text],input[type=password]{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+.chk{display:flex;gap:9px;align-items:flex-start;margin:12px 0;font-weight:400}.chk input{margin-top:4px}.chk small{display:block;color:var(--mut)}
+button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
+button.sec{background:transparent;color:var(--fg);border:1px solid var(--line)}button:disabled{opacity:.5;cursor:default}
+.msg{padding:10px 12px;border-radius:8px;margin:12px 0;font-size:14px}.msg.err{background:color-mix(in srgb,var(--err) 14%,transparent);color:var(--err)}
+.msg.info{background:color-mix(in srgb,var(--acc) 12%,transparent)}.msg.warn{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
+ul.steps{list-style:none;margin:0;padding:0}ul.steps li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}ul.steps li:last-child{border:0}
+.ic{width:20px;text-align:center;flex:none}.det{color:var(--mut);font-size:13px}
+.pending .ic{color:var(--mut)}.ok .ic{color:var(--ok)}.warn .ic{color:var(--warn)}.error .ic{color:var(--err)}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px}@keyframes s{to{transform:rotate(360deg)}}
+pre{background:#0b0f0c;color:#39ff7a;border-radius:8px;padding:10px;max-height:240px;overflow:auto;font-size:12px;white-space:pre-wrap;margin:10px 0 0}
+code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:13px}
+.hide{display:none}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>Docker Sandbox MCP</h1><p class="sub" data-t="Entorno aislado para que tu IA local ejecute código"></p></div>
+  <div id="langbox"><span data-t="Idioma"></span><select id="lang"><option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="it">Italiano</option></select></div>
+</header>
+
+<section id="v-config" class="hide">
+  <div class="card"><h2 data-t="Tu equipo"></h2><div class="kv" id="info"></div><div id="notes"></div></div>
+  <div class="card"><h2 data-t="Opciones"></h2>
+    <label for="ws" data-t="Carpeta de trabajo del sandbox (se ve dentro como /workspace)"></label>
+    <input type="text" id="ws">
+    <label class="chk"><input type="checkbox" id="iso" checked><span><span data-t="Aislar el sandbox de mi red local"></span><small data-t="Tendrá internet, pero no verá tu router, tu LAN ni este equipo. Recomendado."></small></span></label>
+    <label class="chk" id="tokrow"><input type="checkbox" id="tok"><span><span data-t="Exigir un token de acceso al servidor"></span><small data-t="El servidor solo escucha en este equipo; el token añade una capa extra."></small></span></label>
+    <div id="pwbox" class="hide"><label for="pw"><span data-t="Contraseña de administrador"></span> <span id="pwreq"></span></label>
+      <input type="password" id="pw" autocomplete="off"><small class="det" data-t="Solo se usa durante esta instalación (instalar Docker o limpiar versiones anteriores); no se guarda."></small></div>
+    <div id="err" class="msg err hide"></div>
+    <div class="row"><button id="go"></button><button id="recheck" class="sec hide" data-t="Comprobar de nuevo"></button></div>
+  </div>
+</section>
+
+<section id="v-run" class="hide">
+  <div class="card"><h2 id="run-title"></h2><ul class="steps" id="steps"></ul>
+    <div id="run-msg"></div>
+    <details><summary class="det" data-t="Registro detallado"></summary><pre id="log"></pre></details>
+    <div class="row hide" id="run-btns"><button id="retry" data-t="Reintentar"></button></div>
+  </div>
+</section>
+
+<section id="v-done" class="hide">
+  <div class="card"><h2 id="done-title"></h2>
+    <div class="kv" id="res"></div>
+    <div id="tokbox" class="hide"><label data-t="Token de acceso"></label><input type="text" id="tokv" readonly><div class="row"><button class="sec" id="cp" data-t="Copiar token"></button></div></div>
+    <div class="msg info" id="done-msg"></div>
+    <div class="row" id="quitrow"><button id="quit" data-t="Cerrar instalador"></button></div>
+    <div id="bye" class="det hide" data-t="Instalador cerrado. Ya puedes cerrar esta pestaña."></div>
+  </div>
+</section>
+
+<section id="v-reboot" class="hide"><div class="card"><h2 data-t="🔄 Hace falta reiniciar"></h2><div class="msg warn" id="reboot-msg"></div>
+  <p data-t="Reinicia el equipo y vuelve a ejecutar el instalador: continuará donde se quedó."></p><div class="row"><button id="quit2" data-t="Cerrar instalador"></button></div></div></section>
+</main>
+<script>
+const TOKEN="__TOKEN__", BASE="__BASE__", MODE="__MODE__";
+const $=id=>document.getElementById(id);
+const qs=new URLSearchParams(location.search);
+const SUP=["es","en","fr","it"];
+const pick=x=>{x=(x||"").slice(0,2).toLowerCase();return SUP.includes(x)?x:null};
+let LANG=pick(qs.get("lang"))||pick("__LANG__")||pick(navigator.language)||"en";
+let TBL={},since=0,timer=null,pre=null;
+const t=(k,p)=>{let s=TBL[k]||k;if(p)for(const x in p)s=s.split("{"+x+"}").join(p[x]);return s};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const H=()=>{const h={"Content-Type":"application/json","X-Sandbox-UI":"1"};if(TOKEN)h["X-Token"]=TOKEN;return h};
+const api=(p,o={})=>fetch(BASE+p+(p.includes("?")?"&":"?")+"lang="+LANG,{...o,headers:H()}).then(async r=>({ok:r.ok,j:await r.json().catch(()=>({}))}));
+const show=v=>{for(const s of ["config","run","done","reboot"])$("v-"+s).classList.toggle("hide",s!==v)};
+const ICON={pending:"○",running:"",ok:"✔",warn:"⚠",error:"✖"};
+const INSTALLER=MODE==="installer";
+
+if(qs.get("embed")==="kasaii")document.body.classList.add("embed");
+function setTheme(x){if(x==="dark"||x==="light")document.documentElement.dataset.theme=x}
+setTheme(qs.get("theme"));
+window.addEventListener("message",e=>{const d=e.data||{};if(d.type==="kasaii:theme")setTheme(d.theme);if(d.type==="kasaii:lang"&&pick(d.lang)){LANG=pick(d.lang);reload()}});
+
+async function loadTable(){
+  const {j}=await api("/i18n");TBL=j;$("lang").value=LANG;document.documentElement.lang=LANG;
+  document.querySelectorAll("[data-t]").forEach(e=>{e.textContent=t(e.dataset.t)});
+  $("go").textContent=(INSTALLER?t("Instalar"):t("Configurar"));
+  $("quitrow").classList.toggle("hide",!INSTALLER);
+}
+$("lang").onchange=()=>{LANG=$("lang").value;reload()};
+async function reload(){clearTimeout(timer);await loadTable();since=0;$("log").textContent="";init()}
+
+async function init(){
+  const st=(await api("/state?since=0")).j;
+  if(st.phase&&st.phase!=="config"&&st.phase!=="idle"){since=0;show("run");poll();return}
+  const {j}=await api("/preflight");pre=j;
+  $("ws").value=j.workspace;$("tok").checked=!!j.has_token;$("iso").checked=j.isolate!==false;
+  $("tokrow").classList.toggle("hide",!INSTALLER);
+  const dock={ready:t("Instalado y en marcha"),installed:t("Instalado, parado (se arrancará)"),
+    missing:INSTALLER?t("No instalado: se instalará automáticamente"):t("No instalado")}[j.docker];
+  let rows=`<span>${esc(t("Sistema"))}</span><span>${esc(j.os)}${j.arch?" ("+esc(j.arch)+")":""}</span><span>Docker</span><span>${esc(dock)}</span>`;
+  if(INSTALLER)rows+=`<span>${esc(t("Instalación previa"))}</span><span>${esc(j.existing?t("Sí, se actualizará"):t("No"))}</span>`;
+  else rows+=`<span>${esc(t("Imagen del sandbox"))}</span><span>${esc(j.image?t("Lista"):t("Pendiente"))}</span><span>${esc(t("Contenedores"))}</span><span>${esc(j.sandbox?t("Lista"):t("Pendiente"))}</span>`;
+  $("info").innerHTML=rows;
+  let n="";
+  if(INSTALLER){
+    if(j.docker==="missing"&&j.windows)n+=`<div class="msg warn">${esc(t("Windows mostrará avisos de permisos de administrador (UAC) para instalar WSL 2 y Docker Desktop, y puede pedir reiniciar."))}</div>`;
+    if(j.docker==="missing"&&!j.windows)n+=`<div class="msg info">${esc(t("Docker se instalará automáticamente (Docker Desktop en macOS; repositorio oficial en Linux)."))}</div>`;
+    if(j.legacy)n+=`<div class="msg info">${esc(t("Se detectó una versión anterior: se migrará (servicio, firewall del host y token)."))}</div>`;
+  }else if(j.docker==="missing"){
+    n+=`<div class="msg warn">${esc(t("Docker no está instalado. Instálalo desde el aviso de KASAII («necesita instalar Docker») y pulsa «Comprobar de nuevo»."))}</div>`;
+  }else n+=`<div class="msg info">${esc(t("Falta preparar el sandbox: se descargará la imagen de Debian y se crearán los contenedores. Puede tardar varios minutos."))}</div>`;
+  $("notes").innerHTML=n;
+  const blocked=!INSTALLER&&j.docker==="missing";
+  $("go").classList.toggle("hide",blocked);$("recheck").classList.toggle("hide",!blocked);
+  if(INSTALLER&&j.admin==="password"){$("pwbox").classList.remove("hide");$("pwreq").textContent=j.needs_password?t("(necesaria)"):t("(opcional)")}
+  show("config");
+}
+$("recheck").onclick=()=>init();
+
+$("go").onclick=async()=>{
+  $("err").classList.add("hide");$("go").disabled=true;
+  const body={workspace:$("ws").value,isolate:$("iso").checked,token:$("tok").checked,password:$("pw").value||null};
+  const {ok,j}=await api("/start",{method:"POST",body:JSON.stringify(body)});
+  $("go").disabled=false;$("pw").value="";
+  if(!ok){$("err").textContent=j.error||t("Error");$("err").classList.remove("hide");return}
+  since=0;$("log").textContent="";show("run");poll();
+};
+$("retry").onclick=()=>{clearTimeout(timer);$("run-btns").classList.add("hide");$("run-msg").innerHTML="";init()};
+
+async function poll(){
+  const {j}=await api("/state?since="+since);
+  since=j.next;
+  $("steps").innerHTML=j.steps.map(s=>`<li class="${s.status}"><span class="ic">${s.status==="running"?'<span class="spin"></span>':ICON[s.status]}</span><span>${esc(s.title)}<div class="det">${esc(s.detail||"")}</div></span></li>`).join("");
+  if(j.log.length){const l=$("log");l.textContent+=j.log.join("\n")+"\n";l.scrollTop=l.scrollHeight}
+  if(j.phase==="running"){$("run-title").textContent=(INSTALLER?t("Instalando…"):t("Configurando…"));timer=setTimeout(poll,800);return}
+  if(j.phase==="done"){finish(j.result);return}
+  if(j.phase==="reboot"){$("reboot-msg").textContent=j.error;show("reboot");return}
+  $("run-title").textContent=t("❌ La instalación se detuvo");
+  $("run-msg").innerHTML='<div class="msg err">'+esc(j.error)+'</div>';$("run-btns").classList.remove("hide");
+  document.querySelector("details").open=true;
+}
+function finish(r){
+  $("done-title").textContent=(INSTALLER?t("✅ Instalación completada"):t("✅ Configuración completada"));
+  let rows=`<span>${esc(t("Carpeta"))}</span><span>${esc(r.install_dir)}</span>`;
+  if(r.launcher)rows+=`<span>${esc(t("Lanzador"))}</span><span>${esc(r.launcher)}</span>`;
+  rows+=`<span>Workspace</span><span>${esc(r.workspace)}</span>`;
+  if(r.port)rows+=`<span>${esc(t("Puerto preferido"))}</span><span>${r.port}</span>`;
+  rows+=`<span>${esc(t("Aislamiento LAN"))}</span><span>${esc(r.isolated?t("Activo"):t("Desactivado"))}</span>`;
+  $("res").innerHTML=rows;
+  if(r.token){$("tokbox").classList.remove("hide");$("tokv").value=r.token}
+  $("done-msg").textContent=(INSTALLER?t("Abre KASAII o pulsa ▶ en 🧠 → Servidores MCP. El servidor no se ha arrancado: lo lanza KASAII."):t("Listo. Ya puedes usar el sandbox desde el chat de KASAII."));
+  show("done");
+}
+$("cp").onclick=()=>{$("tokv").select();navigator.clipboard&&navigator.clipboard.writeText($("tokv").value)};
+const quit=async()=>{await api("/quit",{method:"POST",body:"{}"});$("bye").classList.remove("hide");document.querySelectorAll("button").forEach(b=>b.disabled=true)};
+$("quit").onclick=quit;$("quit2").onclick=quit;
+loadTable().then(init);
+</script>
+</body>
+</html>

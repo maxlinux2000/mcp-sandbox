@@ -1,0 +1,266 @@
+{
+  "schema": 1,
+  "id": "sandbox",
+  "version": "1.0.0",
+  "name": {
+    "es": "Docker Sandbox",
+    "en": "Docker Sandbox",
+    "fr": "Docker Sandbox",
+    "it": "Docker Sandbox"
+  },
+  "summary": {
+    "es": "Ejecuta código y comandos de forma aislada en Docker.",
+    "en": "Runs code and commands in an isolated Docker sandbox.",
+    "fr": "Exécute du code et des commandes dans un bac à sable Docker isolé.",
+    "it": "Esegue codice e comandi in una sandbox Docker isolata."
+  },
+  "description": {
+    "es": "Un entorno Debian 12 dentro de Docker donde la IA puede escribir archivos, ejecutar comandos, instalar paquetes y navegar por internet **sin ver tu red local**.\n\n- Herramientas: ejecutar comandos, escribir, leer y listar archivos.\n- Los archivos de trabajo se guardan en una carpeta tuya.\n- La primera vez, la configuración inicial descarga la imagen (unos 2 GB) y crea los contenedores.",
+    "en": "A Debian 12 environment inside Docker where the AI can write files, run commands, install packages and browse the internet **without seeing your local network**.\n\n- Tools: run commands, write, read and list files.\n- Working files are kept in a folder of yours.\n- The first time, the initial setup downloads the image (about 2 GB) and creates the containers.",
+    "fr": "Un environnement Debian 12 dans Docker où l'IA peut écrire des fichiers, exécuter des commandes, installer des paquets et naviguer sur internet **sans voir votre réseau local**.\n\n- Outils : exécuter des commandes, écrire, lire et lister des fichiers.\n- Les fichiers de travail sont conservés dans un dossier à vous.\n- La première fois, la configuration initiale télécharge l'image (environ 2 Go) et crée les conteneurs.",
+    "it": "Un ambiente Debian 12 dentro Docker in cui l'IA può scrivere file, eseguire comandi, installare pacchetti e navigare in internet **senza vedere la tua rete locale**.\n\n- Strumenti: eseguire comandi, scrivere, leggere ed elencare file.\n- I file di lavoro sono conservati in una cartella tua.\n- La prima volta, la configurazione iniziale scarica l'immagine (circa 2 GB) e crea i container."
+  },
+  "emoji": "🖥️",
+  "icon": "assets/icon.svg",
+  "screenshots": [
+    "assets/screenshot-1.png"
+  ],
+  "category": "development",
+  "tags": [
+    "docker",
+    "sandbox",
+    "code",
+    "terminal"
+  ],
+  "tools": [
+    {
+      "name": "run_in_sandbox",
+      "description": {
+        "es": "Ejecuta un comando de consola en el sandbox",
+        "en": "Runs a shell command in the sandbox",
+        "fr": "Exécute une commande shell dans le bac à sable",
+        "it": "Esegue un comando di shell nella sandbox"
+      },
+      "examples": {
+        "es": [
+          "Ejecuta un script de Python que calcule los 20 primeros números primos",
+          "Instala jq y úsalo para filtrar este JSON"
+        ],
+        "en": [
+          "Run a Python script that computes the first 20 prime numbers",
+          "Install jq and use it to filter this JSON"
+        ],
+        "fr": [
+          "Exécute un script Python qui calcule les 20 premiers nombres premiers",
+          "Installe jq et utilise-le pour filtrer ce JSON"
+        ],
+        "it": [
+          "Esegui uno script Python che calcoli i primi 20 numeri primi",
+          "Installa jq e usalo per filtrare questo JSON"
+        ]
+      }
+    },
+    {
+      "name": "write_sandbox_file",
+      "description": {
+        "es": "Escribe un archivo en el espacio de trabajo",
+        "en": "Writes a file in the workspace",
+        "fr": "Écrit un fichier dans l'espace de travail",
+        "it": "Scrive un file nell'area di lavoro"
+      },
+      "examples": {
+        "es": [
+          "Crea un proyecto Flask mínimo y pruébalo"
+        ],
+        "en": [
+          "Create a minimal Flask project and test it"
+        ],
+        "fr": [
+          "Crée un projet Flask minimal et teste-le"
+        ],
+        "it": [
+          "Crea un progetto Flask minimo e provalo"
+        ]
+      }
+    },
+    {
+      "name": "read_sandbox_file",
+      "description": {
+        "es": "Lee un archivo del espacio de trabajo",
+        "en": "Reads a file from the workspace",
+        "fr": "Lit un fichier de l'espace de travail",
+        "it": "Legge un file dall'area di lavoro"
+      },
+      "examples": {
+        "es": [
+          "Lee el registro app.log y dime qué falló"
+        ],
+        "en": [
+          "Read app.log and tell me what failed"
+        ],
+        "fr": [
+          "Lis le journal app.log et dis-moi ce qui a échoué"
+        ],
+        "it": [
+          "Leggi il registro app.log e dimmi cosa non ha funzionato"
+        ]
+      }
+    },
+    {
+      "name": "list_workspace_files",
+      "description": {
+        "es": "Lista los archivos del espacio de trabajo",
+        "en": "Lists the files in the workspace",
+        "fr": "Liste les fichiers de l'espace de travail",
+        "it": "Elenca i file dell'area di lavoro"
+      },
+      "examples": {
+        "es": [
+          "¿Qué archivos hay en el espacio de trabajo?"
+        ],
+        "en": [
+          "Which files are in the workspace?"
+        ],
+        "fr": [
+          "Quels fichiers y a-t-il dans l'espace de travail ?"
+        ],
+        "it": [
+          "Quali file ci sono nell'area di lavoro?"
+        ]
+      }
+    }
+  ],
+  "requirements": {
+    "os": [
+      "linux",
+      "macos",
+      "windows"
+    ],
+    "ram_gb": 4,
+    "disk_gb": 0.1,
+    "disk_after_setup_gb": 3,
+    "programs": [
+      {
+        "name": "docker",
+        "bundled": false,
+        "why": {
+          "es": "Aloja el entorno aislado donde se ejecuta el código",
+          "en": "Hosts the isolated environment where the code runs",
+          "fr": "Héberge l'environnement isolé où le code s'exécute",
+          "it": "Ospita l'ambiente isolato in cui viene eseguito il codice"
+        },
+        "check": [
+          "docker",
+          "--version"
+        ],
+        "apt": [
+          "docker.io"
+        ],
+        "dnf": [
+          "moby-engine"
+        ],
+        "pacman": [
+          "docker"
+        ],
+        "download": {
+          "windows": "https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe",
+          "macos": "https://desktop.docker.com/mac/main/arm64/Docker.dmg"
+        },
+        "post": {
+          "linux": {
+            "es": "Añade tu usuario al grupo «docker» (sudo usermod -aG docker $USER) y vuelve a entrar en la sesión.",
+            "en": "Add your user to the «docker» group (sudo usermod -aG docker $USER) and log out and back in.",
+            "fr": "Ajoutez votre utilisateur au groupe « docker » (sudo usermod -aG docker $USER), puis fermez et rouvrez la session.",
+            "it": "Aggiungi il tuo utente al gruppo «docker» (sudo usermod -aG docker $USER) ed esci e rientra nella sessione."
+          },
+          "macos": {
+            "es": "Abre Docker Desktop una vez y acepta lo que pida.",
+            "en": "Open Docker Desktop once and accept what it asks.",
+            "fr": "Ouvrez Docker Desktop une fois et acceptez ce qu'il demande.",
+            "it": "Apri Docker Desktop una volta e accetta ciò che chiede."
+          },
+          "windows": {
+            "es": "Docker Desktop puede pedir reiniciar el equipo. Después, ábrelo una vez.",
+            "en": "Docker Desktop may ask you to restart. Then open it once.",
+            "fr": "Docker Desktop peut demander de redémarrer. Ouvrez-le ensuite une fois.",
+            "it": "Docker Desktop può chiedere di riavviare. Poi aprilo una volta."
+          }
+        }
+      }
+    ]
+  },
+  "setup": {
+    "needed": true,
+    "summary": {
+      "es": "Preparar el sandbox: descargar la imagen y crear los contenedores (varios minutos)",
+      "en": "Prepare the sandbox: download the image and create the containers (several minutes)",
+      "fr": "Préparer le bac à sable : télécharger l'image et créer les conteneurs (plusieurs minutes)",
+      "it": "Preparare la sandbox: scaricare l'immagine e creare i container (alcuni minuti)"
+    }
+  },
+  "permissions": {
+    "network": {
+      "es": "Tiene internet (para instalar paquetes y consultar páginas), pero no ve tu red local, tu router ni este equipo.",
+      "en": "It has internet access (to install packages and read web pages) but cannot see your local network, your router or this computer.",
+      "fr": "Il a accès à internet (pour installer des paquets et consulter des pages) mais ne voit ni votre réseau local, ni votre routeur, ni cet ordinateur.",
+      "it": "Ha accesso a internet (per installare pacchetti e consultare pagine) ma non vede la tua rete locale, il tuo router né questo computer."
+    },
+    "files": {
+      "es": "Solo la carpeta de trabajo que elijas se comparte con el sandbox; el resto de tu disco no es accesible.",
+      "en": "Only the working folder you choose is shared with the sandbox; the rest of your disk is not accessible.",
+      "fr": "Seul le dossier de travail que vous choisissez est partagé avec le bac à sable ; le reste de votre disque n'est pas accessible.",
+      "it": "Solo la cartella di lavoro che scegli è condivisa con la sandbox; il resto del disco non è accessibile."
+    },
+    "code": {
+      "es": "Ejecuta código arbitrario como root DENTRO de un contenedor Docker (sin docker.sock, sin --privileged, con límites de memoria, CPU y procesos). No es un aislamiento perfecto: no guardes claves dentro y no ejecutes en tu equipo lo que cree sin revisarlo.",
+      "en": "It runs arbitrary code as root INSIDE a Docker container (no docker.sock, no --privileged, with memory, CPU and process limits). Isolation is not perfect: do not store keys inside and do not run on your computer what it creates without reviewing it.",
+      "fr": "Il exécute du code arbitraire en tant que root DANS un conteneur Docker (sans docker.sock, sans --privileged, avec des limites de mémoire, de CPU et de processus). L'isolation n'est pas parfaite : ne stockez pas de clés à l'intérieur et n'exécutez pas sur votre ordinateur ce qu'il crée sans le relire.",
+      "it": "Esegue codice arbitrario come root DENTRO un container Docker (senza docker.sock, senza --privileged, con limiti di memoria, CPU e processi). L'isolamento non è perfetto: non conservare chiavi al suo interno e non eseguire sul tuo computer ciò che crea senza controllarlo."
+    }
+  },
+  "data": [
+    "workspace/"
+  ],
+  "install": {
+    "posix": [
+      "bash",
+      "install.sh",
+      "--home",
+      "{target}",
+      "--no-service",
+      "-y"
+    ],
+    "windows": [
+      "powershell",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      "install.ps1",
+      "-Target",
+      "{target}",
+      "-NoService"
+    ]
+  },
+  "uninstall": {
+    "posix": [
+      "bash",
+      "install.sh",
+      "--home",
+      "{target}",
+      "--uninstall",
+      "-y"
+    ],
+    "windows": [
+      "powershell",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      "install.ps1",
+      "-Target",
+      "{target}",
+      "-Uninstall"
+    ]
+  },
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/maxlinux2000/mcp-sandbox"
+}

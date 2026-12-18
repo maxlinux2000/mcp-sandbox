@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 maxlinux2000
+name: CI
+on: [push, pull_request]
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Traducciones (es, en, fr, it)
+        run: python tools/check_i18n.py
+      - name: Compilar
+        run: python -m compileall -q payload/src installer tools
+      - name: Instalación de catálogo (sin Docker)
+        shell: bash
+        env:
+          KASAII: "1"
+          IA_DIR: ${{ runner.temp }}/IA
+        run: |
+          python -X utf8 installer/installer.py --target "$IA_DIR/MCP/sandbox" -y --no-service
+          test -f "$IA_DIR/MCP/sandbox/mcp.json"
